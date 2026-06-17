@@ -1,0 +1,66 @@
+#!/usr/bin/env node
+
+const QRCode = require("qrcode");
+const inquirer = require("inquirer");
+const fs = require("fs");
+const path = require("path");
+
+async function gerarQRCode() {
+  console.log("\n🛒 Gerador de QR Code para E-commerce\n");
+
+  const respostas = await inquirer.prompt([
+    {
+      type: "input",
+      name: "nomeProduto",
+      message: "Nome do produto:",
+      validate: (input) => input ? true : "Informe o nome do produto",
+    },
+    {
+      type: "input",
+      name: "url",
+      message: "URL do produto:",
+      validate: (input) =>
+        input.startsWith("http") ? true : "Informe uma URL válida (http/https)",
+    },
+    {
+      type: "list",
+      name: "cor",
+      message: "Escolha a cor do QR Code:",
+      choices: ["preto", "azul", "verde", "vermelho"],
+    },
+  ]);
+
+  const cores = {
+    preto: { dark: "#000000", light: "#ffffff" },
+    azul: { dark: "#1e40af", light: "#ffffff" },
+    verde: { dark: "#15803d", light: "#ffffff" },
+    vermelho: { dark: "#b91c1c", light: "#ffffff" },
+  };
+
+  const nomeArquivo = respostas.nomeProduto
+    .toLowerCase()
+    .replace(/\s+/g, "-");
+
+  const outputDir = path.join(__dirname, "qrcodes");
+
+  if (!fs.existsSync(outputDir)) {
+    fs.mkdirSync(outputDir);
+  }
+
+  const filePath = path.join(outputDir, `${nomeArquivo}.png`);
+
+  try {
+    await QRCode.toFile(filePath, respostas.url, {
+      color: cores[respostas.cor],
+      width: 300,
+      margin: 2,
+    });
+
+    console.log("\n✅ QR Code gerado com sucesso!");
+    console.log("📁 Arquivo salvo em:", filePath);
+  } catch (error) {
+    console.error("❌ Erro ao gerar QR Code:", error);
+  }
+}
+
+gerarQRCode();
